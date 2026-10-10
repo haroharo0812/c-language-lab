@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C言語ラボ 学習ガイド</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2430; --muted: #5b6475; --line: #dde2ea; --accent: #1f3a6e;
+    --code-bg: #f5f7fa; --ok: #2e7d32; --ng: #b23b3b; --note-bg: #fff8e5; --head-bg: #f0f3f8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #16181d; --fg: #e3e6ec; --muted: #9aa3b5; --line: #2e333d; --accent: #8fb4ff;
+            --code-bg: #1f232b; --ok: #7bd88f; --ng: #ff8a8a; --note-bg: #2a2618; --head-bg: #1f232b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font-family: "Yu Gothic UI", "Meiryo", system-ui, sans-serif; line-height: 1.75; }
+  header { padding: 32px 16px 16px; border-bottom: 1px solid var(--line); }
+  header .inner, main { max-width: 1040px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 1.9rem; color: var(--accent); }
+  .lead { color: var(--muted); margin: 0; }
+  main { padding: 8px 16px 64px; }
+  nav.toc { background: var(--head-bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 20px; margin: 24px 0; }
+  nav.toc ol { margin: 0; padding-left: 1.4em; columns: 2; }
+  h2 { margin-top: 48px; padding-bottom: 6px; border-bottom: 2px solid var(--accent); font-size: 1.4rem; }
+  h3 { margin-top: 28px; font-size: 1.12rem; }
+  code, pre { font-family: "Cascadia Mono", Consolas, monospace; }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: .92em; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; line-height: 1.5; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: .95rem; }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; vertical-align: top; text-align: left; }
+  th { background: var(--head-bg); }
+  .tablewrap { overflow-x: auto; }
+  .ok { color: var(--ok); font-weight: bold; }
+  .ng { color: var(--ng); font-weight: bold; }
+  .note { background: var(--note-bg); border-left: 4px solid #d9a400; padding: 10px 14px; border-radius: 4px; margin: 14px 0; }
+  figure { margin: 16px 0; }
+  figure img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+  figcaption { color: var(--muted); font-size: .9rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .grid figure { margin: 0; }
+  a { color: var(--accent); }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="inner">
+    <h1>C言語ラボ 学習ガイド</h1>
+    <p class="lead">C 言語ならではの仕組みを、このPCで実際に動かしてフォーム画面で確かめるための手引き (2026-10-10 作成)</p>
+  </div>
+</header>
+<main>
+
+<nav class="toc">
+  <strong>目次</strong>
+  <ol>
+    <li><a href="#overview">このアプリでできること</a></li>
+    <li><a href="#research">調査: C 言語ならではの特徴</a></li>
+    <li><a href="#standards">C 規格の歴史とバージョン</a></li>
+    <li><a href="#env">このPCの開発環境 (実測)</a></li>
+    <li><a href="#c23">MSVC の C23 対応状況 (実測)</a></li>
+    <li><a href="#lessons">20 レッスンの内容と試し方</a></li>
+    <li><a href="#build">ビルドと実行の方法</a></li>
+    <li><a href="#source">ソースコードの読み方・レッスンの追加</a></li>
+    <li><a href="#verify">動作確認の結果</a></li>
+    <li><a href="#sources">出典</a></li>
+  </ol>
+</nav>
+
+<h2 id="overview">1. このアプリでできること</h2>
+<p><strong>C言語ラボ (CLangLab.exe)</strong> は、C 言語と Win32 API だけで作ったフォームアプリです。C# や C++ の部品・外部ライブラリは使っていません。
+左の一覧からレッスンを選ぶと、次の 4 つが同時に表示されます。</p>
+<ul>
+  <li><strong>解説</strong> … その機能が何で、なぜ C ならではなのか</li>
+  <li><strong>C のコード</strong> … 実際に動いている処理の核心部分</li>
+  <li><strong>実行結果</strong> … アプリの中に組み込まれた C のコードが、このPCで今動いた結果 (アドレスや時間は実行ごとに変わります)</li>
+  <li><strong>メモリマップ</strong> … 変数・配列・構造体などのメモリを 1 マス 1 バイトで色分け表示</li>
+</ul>
+<p>入力欄の値を変えて <strong>[▶ 実行 (F5)]</strong> か Enter を押すと、同じ C のコードが新しい入力で再実行されます。</p>
+<figure>
+  <img src="screenshots/05_struct.png" alt="構造体のパディングのレッスン画面">
+  <figcaption>レッスン 05: 構造体の実物 24 バイトのうち、灰色がコンパイラの入れたパディング</figcaption>
+</figure>
+
+<h2 id="research">2. 調査: C 言語ならではの特徴</h2>
+<p>学習教材を選ぶにあたり、「他の言語では隠れているが C では直接見える・自分で管理する」点を中心に整理しました。各項目に対応するレッスン番号を示します。</p>
+<div class="tablewrap">
+<table>
+  <tr><th>特徴</th><th>C での姿</th><th>他言語 (C#・Java・Python 等) との違い</th><th>レッスン</th></tr>
+  <tr><td>ポインタ</td><td>変数の住所を値として持ち、<code>&amp;</code> と <code>*</code> で操作。ポインタ演算もできる</td><td>参照は隠され、住所の数値は見えない</td><td>01, 02, 13</td></tr>
+  <tr><td>配列とポインタの一体性</td><td><code>a[i]</code> は <code>*(a+i)</code>。範囲チェックなし。関数に渡すとポインタになる</td><td>配列は長さを持ち、範囲外は例外</td><td>02</td></tr>
+  <tr><td>文字列</td><td>専用の型が無く、<code>char</code> 配列 + 終端 <code>'\0'</code></td><td>長さを持つ文字列型がある</td><td>03, 04</td></tr>
+  <tr><td>メモリ配置</td><td>構造体のパディング・アラインメント・エンディアンがそのまま見える</td><td>実行環境が配置を決め、通常は見えない</td><td>05, 06, 19</td></tr>
+  <tr><td>手動のメモリ管理</td><td><code>malloc</code> / <code>realloc</code> / <code>free</code>。アロケータも自作できる</td><td>ガベージコレクションが自動回収</td><td>10, 11</td></tr>
+  <tr><td>記憶域</td><td>スタック・ヒープ・静的領域・読み取り専用領域を宣言で使い分ける</td><td>ほぼ意識しない</td><td>12</td></tr>
+  <tr><td>ビット単位の操作</td><td>シフト・マスク・フラグを直接書く (OS・機器制御の基本)</td><td>書けるが使う場面が少ない</td><td>07</td></tr>
+  <tr><td>未定義動作</td><td>符号付き整数のあふれ、範囲外アクセス、データ競合などは「何が起きても規格違反ではない」</td><td>例外や決まった結果になる</td><td>04, 08, 18</td></tr>
+  <tr><td>処理系依存</td><td><code>long</code> の大きさ (Windows は 4 バイト)、文字コード、テキストモードの改行変換など</td><td>仕様で固定されていることが多い</td><td>08, 19</td></tr>
+  <tr><td>プリプロセッサ</td><td>コンパイル前のテキスト置換。<code>#</code>・<code>##</code>・X マクロ</td><td>多くの言語には無い</td><td>15</td></tr>
+  <tr><td>関数ポインタ・可変長引数</td><td>コールバックや <code>printf</code> 型の関数を素の仕組みで作る</td><td>デリゲート・ラムダ・params 等で隠蔽</td><td>13, 14</td></tr>
+  <tr><td>例外が無い</td><td>戻り値で伝えるか、<code>setjmp</code> / <code>longjmp</code> で戻る</td><td>try / catch がある</td><td>16</td></tr>
+  <tr><td>OS API と同じ言語</td><td>Win32 API・Linux のシステムコールは C の関数として定義されている</td><td>ラッパーを経由する</td><td>20</td></tr>
+</table>
+</div>
+
+<h2 id="standards">3. C 規格の歴史とバージョン</h2>
+<div class="tablewrap">
+<table>
+  <tr><th>通称</th><th>規格</th><th><code>__STDC_VERSION__</code></th><th>主な追加</th></tr>
+  <tr><td>C89 / C90</td><td>ANSI X3.159-1989 / ISO/IEC 9899:1990</td><td>(定義なし)</td><td>最初の標準化</td></tr>
+  <tr><td>C99</td><td>ISO/IEC 9899:1999</td><td>199901L</td><td><code>//</code> コメント、<code>long long</code>、<code>&lt;stdint.h&gt;</code>、<code>&lt;stdbool.h&gt;</code>、指示付き初期化子、複合リテラル、VLA</td></tr>
+  <tr><td>C11</td><td>ISO/IEC 9899:2011</td><td>201112L</td><td><code>_Generic</code>、<code>_Static_assert</code>、<code>_Alignas</code>、<code>&lt;threads.h&gt;</code>、<code>&lt;stdatomic.h&gt;</code>、匿名構造体・共用体。VLA は任意機能に格下げ、<code>gets</code> 削除</td></tr>
+  <tr><td>C17</td><td>ISO/IEC 9899:2018</td><td>201710L</td><td>C11 の不具合修正のみ</td></tr>
+  <tr><td>C23</td><td>ISO/IEC 9899:2024</td><td>202311L</td><td><code>typeof</code>、<code>nullptr</code>、<code>constexpr</code>、<code>[[属性]]</code>、2 進リテラル、桁区切り、<code>#embed</code>、<code>&lt;stdbit.h&gt;</code>、<code>&lt;stdckdint.h&gt;</code>、<code>bool</code> 等のキーワード化。古い K&amp;R 形式の関数定義を削除</td></tr>
+</table>
+</div>
+<p class="note">MSVC の <code>/std:clatest</code> では <code>__STDC_VERSION__</code> が <strong>202312L</strong> になりました (規格上の C23 の値 202311L とは異なる)。<code>/std:clatest</code> は「次の規格に向けて実装済みの機能を有効にする」オプションなので、C23 の完全対応を意味しません。</p>
+
+<h2 id="env">4. このPCの開発環境 (実測)</h2>
+<div class="tablewrap">
+<table>
+  <tr><th>項目</th><th>値</th><th>確かめ方</th></tr>
+  <tr><td>IDE / ビルドツール</td><td>Visual Studio Community 2026 (インストール先 <code>…\Microsoft Visual Studio\18\Community</code>)</td><td>vswhere.exe</td></tr>
+  <tr><td>C コンパイラ</td><td>MSVC 14.51.36231 (<code>_MSC_VER</code> = 1951)、x64</td><td>アプリのステータスバー・「このアプリについて」</td></tr>
+  <tr><td>Windows SDK</td><td>10.0.26100.0</td><td>Windows Kits フォルダー</td></tr>
+  <tr><td>言語モード</td><td><code>/std:clatest</code> → <code>__STDC_VERSION__</code> = 202312L</td><td>テスト実行時の先頭行に表示</td></tr>
+  <tr><td>データモデル</td><td>LLP64 (int 4 / long 4 / long long 8 / ポインタ 8 バイト)</td><td>レッスン 08</td></tr>
+  <tr><td>エンディアン</td><td>リトルエンディアン</td><td>レッスン 06</td></tr>
+</table>
+</div>
+<p>コンパイラは既に入っていたため、追加のインストールは行っていません。別のPCで使う場合は Visual Studio (Community で可) の「C++ によるデスクトップ開発」ワークロードを入れると、C コンパイラと Windows SDK が一緒に入ります。MSVC は既定 (オプション無し) では C89 に独自拡張を加えたモードになり、C11 / C17 を使うには Visual Studio 2019 16.8 以降と Windows SDK 10.0.20348.0 以降で <code>/std:c11</code> か <code>/std:c17</code> を指定します。</p>
+
+<h2 id="c23">5. MSVC の C23 対応状況 (このPCで実測)</h2>
+<p>1 行ずつ小さなプログラムを <code>cl /std:clatest</code> でコンパイルして確かめた結果です (2026-10-10)。</p>
+<div class="tablewrap">
+<table>
+  <tr><th>機能</th><th>結果</th><th>補足</th></tr>
+  <tr><td><code>typeof</code> / <code>typeof_unqual</code></td><td class="ok">使える</td><td>レッスン 17 の SWAP マクロで使用</td></tr>
+  <tr><td><code>[[nodiscard]]</code> <code>[[maybe_unused]]</code> などの属性</td><td class="ok">使える</td><td></td></tr>
+  <tr><td>2 進リテラル <code>0b1010</code>・桁区切り <code>1'000</code></td><td class="ok">使える</td><td></td></tr>
+  <tr><td>空の初期化子 <code>= {}</code></td><td class="ok">使える</td><td></td></tr>
+  <tr><td>メッセージ無し <code>static_assert(式)</code></td><td class="ok">使える</td><td></td></tr>
+  <tr><td><code>thread_local</code>・<code>#warning</code></td><td class="ok">使える</td><td></td></tr>
+  <tr><td><code>alignas</code> / <code>alignof</code></td><td class="ok">ヘッダーで使える</td><td><code>&lt;stdalign.h&gt;</code> の include が必要 (キーワード化はされていない)</td></tr>
+  <tr><td><code>bool</code> / <code>true</code> / <code>false</code></td><td class="ok">ヘッダーで使える</td><td><code>&lt;stdbool.h&gt;</code> が必要</td></tr>
+  <tr><td><code>nullptr</code></td><td class="ng">使えない</td><td>未定義の識別子</td></tr>
+  <tr><td><code>constexpr</code></td><td class="ng">使えない</td><td></td></tr>
+  <tr><td><code>_BitInt(N)</code></td><td class="ng">使えない</td><td></td></tr>
+  <tr><td><code>#embed</code></td><td class="ng">使えない</td><td>無効なプリプロセッサ命令</td></tr>
+  <tr><td><code>&lt;stdbit.h&gt;</code> / <code>&lt;stdckdint.h&gt;</code></td><td class="ng">使えない</td><td>ヘッダーが無い。レッスン 07・08 では同じ処理を自分で書いている</td></tr>
+  <tr><td>enum の基底型指定 <code>enum E : unsigned char</code></td><td class="ng">使えない</td><td></td></tr>
+  <tr><td>名前なし仮引数・<code>u8'a'</code>・<code>char8_t</code></td><td class="ng">使えない</td><td></td></tr>
+  <tr><td>VLA (可変長配列)</td><td class="ng">使えない</td><td><code>__STDC_NO_VLA__</code> が定義される。Microsoft は対応予定なしと明記</td></tr>
+</table>
+</div>
+<h3>C11 の任意機能</h3>
+<ul>
+  <li><strong>スレッド <code>&lt;threads.h&gt;</code></strong>: Visual Studio 2022 17.8 で追加。このPCでも <code>thrd_create</code> / <code>mtx_lock</code> が動作 (レッスン 18)。</li>
+  <li><strong>アトミック <code>&lt;stdatomic.h&gt;</code></strong>: 17.5 で実験的に追加され、<code>/experimental:c11atomics</code> が必要。このアプリのビルドではこのオプションを付けています。</li>
+</ul>
+<p class="note"><code>/std</code> オプションの公式ページ (2025-01 更新) には「準拠したマルチスレッド・アトミック・複素数のサポートは無い」とあり、スレッド追加を告知した開発者ブログ (2023-09) と食い違っています。このPCでは <code>&lt;threads.h&gt;</code> がビルド・実行ともに問題なく動作したことを確認しましたが、Microsoft の公式な「準拠」扱いかどうかは確認できていません。</p>
+
+<h2 id="lessons">6. 20 レッスンの内容と試し方</h2>
+<div class="tablewrap">
+<table>
+  <tr><th>#</th><th>レッスン</th><th>学ぶこと</th><th>試すと面白い入力</th></tr>
+  <tr><td>01</td><td>ポインタの基本</td><td><code>&amp;</code> と <code>*</code>、ポインタのポインタ、NULL</td><td>任意の整数</td></tr>
+  <tr><td>02</td><td>配列とポインタ演算</td><td><code>a[i] == *(a+i) == i[a]</code>、型ごとの +1 の幅、配列の decay</td><td><code>1 2 3 4 5 6 7 8</code></td></tr>
+  <tr><td>03</td><td>文字列は char 配列 + '\0'</td><td>sizeof と strlen の違い、UTF-8 のバイト数</td><td><code>あいう</code> (strlen = 9)</td></tr>
+  <tr><td>04</td><td>バッファオーバーフロー</td><td>隣の変数が壊れる様子、snprintf の切り詰め検出、strncpy の落とし穴</td><td><code>ABC</code> と <code>ABCDEFGHIJKL</code> を比較</td></tr>
+  <tr><td>05</td><td>構造体のパディング</td><td>offsetof・sizeof、並べ替えと <code>#pragma pack</code></td><td>(入力なし)</td></tr>
+  <tr><td>06</td><td>共用体とエンディアン</td><td>同じ 4 バイトを整数・バイト列・float で読む</td><td><code>0x3F800000</code> (float の 1.0)</td></tr>
+  <tr><td>07</td><td>ビット演算とフラグ</td><td>マスク・シフト・XOR、popcount、2 の累乗判定</td><td><code>0x8000</code>, <code>255</code></td></tr>
+  <tr><td>08</td><td>整数の型・未定義動作</td><td>LLP64、符号付きあふれ、<code>-1 &lt; 1u</code> の罠、整数昇格</td><td><code>300</code>, <code>-1</code>, <code>10</code></td></tr>
+  <tr><td>09</td><td>浮動小数点の中身</td><td>IEEE 754 の符号・指数・仮数、0.1+0.2</td><td><code>0.1</code>, <code>-2</code>, <code>1e38</code></td></tr>
+  <tr><td>10</td><td>malloc / realloc / free</td><td>可変長配列の自作、realloc の移動とその場拡張</td><td><code>64</code></td></tr>
+  <tr><td>11</td><td>自作アロケータとリーク検出</td><td>アリーナ方式、アラインメント切り上げ、<code>__LINE__</code> で漏れ報告</td><td><code>10</code> (空き不足で NULL)</td></tr>
+  <tr><td>12</td><td>記憶域とメモリ領域</td><td>.text / .rdata / .data / .bss / スタック / ヒープの実アドレス</td><td>実行を何度も押す (static が増え続ける)</td></tr>
+  <tr><td>13</td><td>関数ポインタ</td><td>qsort のコールバック、関数の表</td><td><code>9 -3 7 0 2</code></td></tr>
+  <tr><td>14</td><td>可変長引数</td><td><code>va_list</code>、自作 printf、既定の実引数昇格</td><td><code>10 20 30</code></td></tr>
+  <tr><td>15</td><td>プリプロセッサ</td><td>括弧の無いマクロの誤り、2 回評価、X マクロ、定義済みマクロ</td><td><code>5</code></td></tr>
+  <tr><td>16</td><td>setjmp / longjmp</td><td>5 段深い再帰から一気に復帰する例外風処理</td><td><code>0</code> と <code>4</code></td></tr>
+  <tr><td>17</td><td>C11・C23 の新機能</td><td><code>_Generic</code>、<code>typeof</code>、指示付き初期化子、複合リテラル</td><td><code>2.5</code></td></tr>
+  <tr><td>18</td><td>スレッドとアトミック</td><td>データ競合で数が消える様子、atomic と mutex の速度差</td><td><code>1</code> と <code>16</code></td></tr>
+  <tr><td>19</td><td>ファイル入出力</td><td>構造体のバイナリ保存、fseek、テキストモードの <code>\r\n</code> 変換</td><td><code>8</code></td></tr>
+  <tr><td>20</td><td>このフォーム自身</td><td>Win32 のメッセージループと WndProc、受信メッセージの集計</td><td>マウスを動かしてから再実行</td></tr>
+</table>
+</div>
+<h3>画面例</h3>
+<div class="grid">
+  <figure><img src="screenshots/01_ptr.png" alt="レッスン01"><figcaption>01 ポインタ: x の 4 バイトと、x の住所が入った p の 8 バイト</figcaption></figure>
+  <figure><img src="screenshots/03_string.png" alt="レッスン03"><figcaption>03 文字列: 赤が終端 '\0'、灰が未使用 (0xCC)</figcaption></figure>
+  <figure><img src="screenshots/04_buffer.png" alt="レッスン04"><figcaption>04 バッファ: はみ出した文字が隣の guard を上書き (橙)</figcaption></figure>
+  <figure><img src="screenshots/11_arena.png" alt="レッスン11"><figcaption>11 アリーナ: アラインメントの隙間とブロックの配置</figcaption></figure>
+  <figure><img src="screenshots/17_modern.png" alt="レッスン17"><figcaption>17 C11・C23: このPCの MSVC で使える機能・使えない機能</figcaption></figure>
+  <figure><img src="screenshots/18_threads.png" alt="レッスン18"><figcaption>18 スレッド: 同期なしでは 80 万回のはずが約 60 万回に</figcaption></figure>
+</div>
+<p class="muted">全 20 レッスンの画面は <code>docs/screenshots/</code> にあります。</p>
+
+<div class="note"><strong>未定義動作について</strong> — レッスン 04 のオーバーフローは 1 つの配列の中で再現しているため、プログラム自体は安全です。レッスン 18 の「同期なし」だけは観察用に本物のデータ競合 (未定義動作) を起こしています。結果は実行のたびに変わり、最適化の具合によっては正しい数になることもあります。</div>
+
+<h2 id="build">7. ビルドと実行の方法</h2>
+<h3>いちばん簡単な方法</h3>
+<pre>build.bat            リリース版のアプリとテストをビルドし、テストを実行
+build.bat debug      デバッグ版 (/Od /Zi /fsanitize=address = AddressSanitizer 付き)
+bin\CLangLab.exe     フォームアプリを起動</pre>
+<p><code>build.bat</code> は <code>cl</code> が見つからなければ vswhere で Visual Studio を探し、<code>vcvars64.bat</code> を呼んでからビルドします。「x64 Native Tools Command Prompt」から実行する必要はありません。</p>
+<h3>コマンドの中身</h3>
+<pre>rc /fo build\obj\app.res src\app.rc
+cl /std:clatest /experimental:c11atomics /utf-8 /W4 /permissive- /O2 ^
+   /DUNICODE /D_UNICODE src\app.c src\bmp.c src\out.c src\registry.c ^
+   src\lessons_mem.c src\lessons_bits.c src\lessons_func.c build\obj\app.res ^
+   /link /SUBSYSTEM:WINDOWS user32.lib gdi32.lib comctl32.lib comdlg32.lib shell32.lib</pre>
+<ul>
+  <li><code>/utf-8</code> … ソースを UTF-8 として読み、文字列も UTF-8 で格納する (日本語の解説文のため)</li>
+  <li><code>/W4</code> … 警告を多めに出す。現在のソースは警告 0 件</li>
+  <li><code>/SUBSYSTEM:WINDOWS</code> … コンソール窓を出さないフォームアプリとしてリンク (入口は <code>wWinMain</code>)</li>
+</ul>
+<h3>Visual Studio で開く</h3>
+<p>Visual Studio の「フォルダーを開く」で <code>c-language-lab</code> を開くと <code>CMakeLists.txt</code> が読み込まれ、F5 でデバッグ実行できます。ブレークポイントを置いてポインタの値やメモリウィンドウを見ると、レッスンの理解が深まります。</p>
+<pre>cmake -S . -B build\cmake -G "NMake Makefiles" -DCMAKE_BUILD_TYPE=Release
+cmake --build build\cmake
+ctest --test-dir build\cmake</pre>
+<h3>コマンドライン引数</h3>
+<pre>CLangLab.exe --lesson ptr               指定レッスンを開いて起動 (id は下記)
+CLangLab.exe --shot all &lt;フォルダ&gt;        全レッスンを実行して画面を BMP で保存して終了
+CLangLab.exe --shot threads &lt;フォルダ&gt;    1 レッスンだけ保存</pre>
+<p>レッスンの id: <code>ptr</code> <code>array</code> <code>string</code> <code>buffer</code> <code>struct</code> <code>endian</code> <code>bits</code> <code>integer</code> <code>float</code> <code>dynamic</code> <code>arena</code> <code>storage</code> <code>funcptr</code> <code>varargs</code> <code>preproc</code> <code>setjmp</code> <code>modern</code> <code>threads</code> <code>fileio</code> <code>win32</code> (01〜20 の順)</p>
+<p>操作キー: <kbd>F5</kbd> 実行 / 入力欄で <kbd>Enter</kbd> 実行 / <kbd>Ctrl</kbd>+<kbd>↑</kbd><kbd>↓</kbd> 前後のレッスン / <kbd>Ctrl</kbd>+<kbd>S</kbd> 画面を BMP 保存</p>
+
+<h2 id="source">8. ソースコードの読み方・レッスンの追加</h2>
+<div class="tablewrap">
+<table>
+  <tr><th>ファイル</th><th>役割</th></tr>
+  <tr><td><code>src/app.c</code></td><td>フォーム本体。<code>wWinMain</code> → <code>RegisterClassExW</code> → <code>CreateWindowExW</code> → メッセージループ。メモリマップは自前の子ウィンドウに GDI で描画 (ダブルバッファ)</td></tr>
+  <tr><td><code>src/lessons_mem.c</code></td><td>ポインタ・配列・文字列・構造体・共用体・動的メモリ・アリーナ・記憶域</td></tr>
+  <tr><td><code>src/lessons_bits.c</code></td><td>ビット演算・整数・浮動小数点</td></tr>
+  <tr><td><code>src/lessons_func.c</code></td><td>関数ポインタ・可変長引数・プリプロセッサ・setjmp・C11/C23・スレッド・ファイル・Win32</td></tr>
+  <tr><td><code>src/out.c</code></td><td>実行結果のバッファ。<code>vsnprintf</code> で必要な長さを測り <code>realloc</code> で伸ばす</td></tr>
+  <tr><td><code>src/bmp.c</code></td><td>BMP ファイルをヘッダーのバイト列から手で組み立てて保存</td></tr>
+  <tr><td><code>src/registry.c</code></td><td>レッスンの表示順</td></tr>
+  <tr><td><code>tests/test_main.c</code></td><td>部品と全レッスンのテスト (マクロだけで作った簡易テスト)</td></tr>
+  <tr><td><code>tests/ui_smoke.ps1</code></td><td>本物のフォームを起動し、入力・ボタン・一覧を Win32 メッセージで操作して結果を確かめる</td></tr>
+</table>
+</div>
+<h3>レッスンを 1 本追加する手順</h3>
+<ol>
+  <li>いずれかの <code>lessons_*.c</code> に <code>static void run_xxx(Out *o, const char *param)</code> を書く。結果は <code>out_printf</code>、メモリ図は <code>out_bytes</code> / <code>out_cell</code> で出す</li>
+  <li>同じファイルに <code>const Lesson lesson_xxx = { id, 分類, タイトル, 解説, コード, 入力見出し, 既定値, run_xxx };</code> を書く</li>
+  <li><code>registry.c</code> の <code>extern</code> 宣言と配列に <code>&amp;lesson_xxx</code> を加える</li>
+  <li><code>tests/test_main.c</code> の <code>cases</code> に期待する出力を 1 行加え、<code>build.bat</code> を実行</li>
+</ol>
+
+<h2 id="verify">9. 動作確認の結果 (2026-10-10)</h2>
+<div class="tablewrap">
+<table>
+  <tr><th>確認</th><th>結果</th></tr>
+  <tr><td>リリースビルド (<code>/W4</code>)</td><td class="ok">警告 0・エラー 0</td></tr>
+  <tr><td>単体テスト <code>CLangLabTests.exe</code></td><td class="ok">257 件すべて成功</td></tr>
+  <tr><td>AddressSanitizer 付きデバッグビルドでのテスト</td><td class="ok">257 件成功、メモリ違反の検出なし</td></tr>
+  <tr><td>CMake + NMake でのビルドと ctest</td><td class="ok">成功</td></tr>
+  <tr><td>フォーム操作テスト <code>ui_smoke.ps1</code> (入力 → 実行ボタン → 結果、一覧切替、既定値ボタン、終了)</td><td class="ok">13 項目すべて成功</td></tr>
+  <tr><td>全 20 レッスンの画面保存 (<code>--shot all</code>)</td><td class="ok">20 枚保存 (docs/screenshots)</td></tr>
+</table>
+</div>
+
+<h2 id="sources">10. 出典</h2>
+<ul>
+  <li><a href="https://learn.microsoft.com/ja-jp/cpp/build/reference/std-specify-language-standard-version" target="_blank" rel="noopener">/std (言語標準バージョンの指定) — Microsoft Learn</a> (C11/C17/clatest、VLA 非対応方針、任意機能の対応状況)</li>
+  <li><a href="https://learn.microsoft.com/ja-jp/cpp/overview/install-c17-support" target="_blank" rel="noopener">Visual Studio で C11 と C17 のサポートをインストールする — Microsoft Learn</a> (VS 2019 16.8 以降・Windows SDK 10.0.20348.0 以降)</li>
+  <li><a href="https://devblogs.microsoft.com/cppblog/c11-threads-in-visual-studio-2022-version-17-8-preview-2/" target="_blank" rel="noopener">C11 Threads in Visual Studio 2022 version 17.8 Preview 2 — C++ Team Blog</a></li>
+  <li><a href="https://devblogs.microsoft.com/cppblog/c11-atomics-in-visual-studio-2022-version-17-5-preview-2/" target="_blank" rel="noopener">C11 Atomics in Visual Studio 2022 version 17.5 Preview 2 — C++ Team Blog</a> (<code>/experimental:c11atomics</code>)</li>
+  <li><a href="https://en.cppreference.com/w/c/23" target="_blank" rel="noopener">C23 — cppreference.com</a> (C23 の機能一覧、<code>__STDC_VERSION__</code> 202311L)</li>
+  <li><a href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf" target="_blank" rel="noopener">N3220 — C23 の最終に近い作業草案 (ISO/IEC JTC1/SC22/WG14)</a></li>
+  <li><a href="https://learn.microsoft.com/ja-jp/cpp/sanitizers/asan" target="_blank" rel="noopener">AddressSanitizer — Microsoft Learn</a> (<code>/fsanitize=address</code>)</li>
+  <li><a href="https://learn.microsoft.com/ja-jp/windows/win32/learnwin32/learn-to-program-for-windows" target="_blank" rel="noopener">C++ で Windows 用のプログラムを作成する (Win32 入門) — Microsoft Learn</a> (WinMain・ウィンドウクラス・メッセージループ)</li>
+</ul>
+<p class="muted">MSVC の対応状況 (5 章) は上記の文書ではなく、このPCの MSVC 14.51 でコンパイルして確かめた結果です。今後の Visual Studio の更新で変わる可能性があります。</p>
+
+</main>
+</body>
+</html>
