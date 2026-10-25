@@ -1,0 +1,1316 @@
+{
+ "system": "C言語ラボ (c-language-lab)",
+ "doc": "システム仕様書",
+ "subtitle": "C 言語 (C23) と Win32 API のみで作る学習用フォームアプリ。20 レッスンを実行し、結果とメモリのバイト列を表示する",
+ "out": "../システム仕様書.pdf",
+ "cover": [
+  [
+   "版数",
+   "第 1.0 版"
+  ],
+  [
+   "発行日",
+   "2026-10-25"
+  ],
+  [
+   "対象",
+   "CLangLab.exe 1.0.0.0 (src/app.rc の VERSIONINFO)"
+  ],
+  [
+   "動作環境",
+   "Windows 11 x64 / MSVC (Visual Studio 2022 以降) でビルド"
+  ]
+ ],
+ "history": [
+  [
+   "第 1.0 版",
+   "2026-10-25",
+   "初版"
+  ]
+ ],
+ "chapters": [
+  {
+   "title": "システム概要",
+   "sections": [
+    {
+     "title": "目的と対象",
+     "blocks": [
+      {
+       "items": [
+        [
+         "目的",
+         "C 言語ならではの仕組み (ポインタ・メモリ配置・手動のメモリ管理・未定義動作・プリプロセッサ等) を、実際に動くコードとメモリのバイト列で確かめられるようにする"
+        ],
+        [
+         "対象業務",
+         "C 言語の学習 (個人学習・教材)"
+        ],
+        [
+         "利用者",
+         "C 言語を学ぶ開発者。管理者・権限の区別は無い"
+        ],
+        [
+         "範囲",
+         "20 本のレッスンの実行と表示、画面の BMP 保存、レッスン指定起動、自動撮影、単体テスト・UI 操作テスト"
+        ],
+        [
+         "対象外",
+         "利用者がコードを書いて実行する機能 (レッスンのコードは組み込みで固定)、データの保存・データベース、ネットワーク、多言語化"
+        ],
+        [
+         "前提",
+         "Windows 11 x64 と MSVC (/std:clatest) でビルドする。MSVC 以外のコンパイラは CMakeLists.txt で拒否する"
+        ]
+       ],
+       "head": "項目"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "システム構成",
+   "sections": [
+    {
+     "title": "構成図",
+     "blocks": [
+      {
+       "diagram": "<svg xmlns='http://www.w3.org/2000/svg' width='660' height='300' viewBox='0 0 660 300' font-family='Yu Gothic UI' font-size='12'><rect x='10' y='10' width='640' height='280' rx='8' fill='#f7faf8' stroke='#1b7a5a'/><text x='22' y='30' fill='#1b7a5a' font-weight='bold'>CLangLab.exe (1 プロセス・1 スレッドの GUI。レッスン 18 だけ作業スレッドを作る)</text><rect x='30' y='45' width='190' height='110' rx='6' fill='#e6f2ec' stroke='#1b7a5a'/><text x='125' y='66' text-anchor='middle' font-weight='bold'>app.c</text><text x='40' y='86'>wWinMain・メッセージループ</text><text x='40' y='104'>WndProc (MainWindow)</text><text x='40' y='122'>MapProc (メモリマップ描画)</text><text x='40' y='140'>--lesson / --shot の処理</text><rect x='240' y='45' width='190' height='110' rx='6' fill='#e6f2ec' stroke='#1b7a5a'/><text x='335' y='66' text-anchor='middle' font-weight='bold'>registry.c / lessons.h</text><text x='250' y='86'>Lesson 構造体の表 (20 件)</text><text x='250' y='104'>lesson_at / lesson_find</text><text x='250' y='122'>AppStats (受信メッセージ数)</text><rect x='450' y='45' width='185' height='110' rx='6' fill='#e6f2ec' stroke='#1b7a5a'/><text x='542' y='66' text-anchor='middle' font-weight='bold'>lessons_*.c</text><text x='460' y='86'>lessons_mem.c (9 本)</text><text x='460' y='104'>lessons_bits.c (3 本)</text><text x='460' y='122'>lessons_func.c (8 本)</text><rect x='240' y='180' width='190' height='60' rx='6' fill='#e6f2ec' stroke='#1b7a5a'/><text x='335' y='200' text-anchor='middle' font-weight='bold'>out.c / out.h</text><text x='250' y='220'>Out: 文字列 + MemCell[256]</text><rect x='30' y='180' width='190' height='60' rx='6' fill='#e6f2ec' stroke='#1b7a5a'/><text x='125' y='200' text-anchor='middle' font-weight='bold'>bmp.c / bmp.h</text><text x='40' y='220'>24 ビット BMP 書き出し</text><rect x='450' y='180' width='185' height='60' rx='6' fill='#fff' stroke='#7b8794'/><text x='542' y='200' text-anchor='middle'>Win32 API</text><text x='460' y='218'>user32 gdi32 comctl32</text><text x='460' y='234'>comdlg32 shell32</text><line x1='220' y1='100' x2='240' y2='100' stroke='#52606d'/><line x1='430' y1='100' x2='450' y2='100' stroke='#52606d'/><line x1='540' y1='155' x2='430' y2='200' stroke='#52606d'/><line x1='125' y1='155' x2='125' y2='180' stroke='#52606d'/><line x1='200' y1='155' x2='280' y2='180' stroke='#52606d'/><text x='22' y='275' fill='#52606d'>CLangLabTests.exe (コンソール) は registry.c・lessons_*.c・out.c を同じソースから組み込む</text></svg>",
+       "cap": "ソフトウェア構成",
+       "desc": "フォームは app.c、レッスンの表は registry.c、各レッスンの本体は lessons_*.c にあり、レッスンは out.c の出力バッファへ文字列とメモリのマスを書く。テストは同じレッスンのソースをコンソールアプリとして組み込む。"
+      }
+     ]
+    },
+    {
+     "title": "技術スタック",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "区分",
+         "内容"
+        ],
+        "widths": [
+         "40mm",
+         ""
+        ],
+        "rows": [
+         [
+          "言語",
+          "C (MSVC /std:clatest = C23 相当、__STDC_VERSION__ 202312L)。/experimental:c11atomics で stdatomic.h を使う"
+         ],
+         [
+          "UI",
+          "Win32 API のみ (LISTBOX・EDIT・STATIC・BUTTON・ステータスバー・自作ウィンドウクラス CLabMemMap)"
+         ],
+         [
+          "コンパイラ設定",
+          "/utf-8 /W4 /permissive- /DUNICODE /D_UNICODE /D_CRT_SECURE_NO_WARNINGS。リリースは /O2 /DNDEBUG、デバッグは /Od /Zi /fsanitize=address"
+         ],
+         [
+          "リソース",
+          "app.rc (アイコン・マニフェスト・VERSIONINFO 1.0.0.0)、app.manifest (Common Controls 6・PerMonitorV2・UTF-8)"
+         ],
+         [
+          "ビルド",
+          "build.bat (cl / rc を直接呼ぶ)、または CMakeLists.txt (CMake 3.21 以上・MSVC 限定)"
+         ],
+         [
+          "リンク",
+          "user32.lib gdi32.lib comctl32.lib comdlg32.lib shell32.lib (/SUBSYSTEM:WINDOWS)"
+         ],
+         [
+          "外部ライブラリ",
+          "なし"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "フォルダー構成",
+     "blocks": [
+      {
+       "code": "c-language-lab\n├ build.bat            ビルド + テスト実行 (MSVC を自動で探す)\n├ CMakeLists.txt       Visual Studio の「フォルダーを開く」用\n├ 起動.cmd             bin\\CLangLab.exe が無ければビルドしてから起動\n├ src\\                 アプリとレッスンのソース (付録 A)\n├ tests\\test_main.c    単体テスト (コンソール)\n├ tests\\ui_smoke.ps1   フォームの操作テスト (PowerShell)\n├ bin\\                 出力 (CLangLab.exe / CLangLabTests.exe)\n├ build\\obj, build\\test 中間ファイル\n└ docs\\                学習ガイド HTML・画面 PNG・本書"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "機能仕様",
+   "sections": [
+    {
+     "title": "機能一覧",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "機能 ID",
+         "機能",
+         "入口",
+         "主な関数"
+        ],
+        "widths": [
+         "18mm",
+         "45mm",
+         "50mm",
+         ""
+        ],
+        "rows": [
+         [
+          "F01",
+          "起動・引数解析",
+          "wWinMain",
+          "CommandLineToArgvW, RegisterClassExW, CreateWindowExW"
+         ],
+         [
+          "F02",
+          "レッスンの選択",
+          "一覧の LBN_SELCHANGE / Ctrl+↑↓",
+          "select_lesson"
+         ],
+         [
+          "F03",
+          "レッスンの実行",
+          "実行ボタン / F5 / Enter / IDOK",
+          "run_current → Lesson.run"
+         ],
+         [
+          "F04",
+          "既定値に戻す",
+          "既定値ボタン",
+          "WM_COMMAND IDC_RESET"
+         ],
+         [
+          "F05",
+          "メモリマップ描画",
+          "WM_PAINT (CLabMemMap)",
+          "paint_map (ダブルバッファ)"
+         ],
+         [
+          "F06",
+          "状態表示",
+          "1 秒タイマー",
+          "update_status"
+         ],
+         [
+          "F07",
+          "画面の BMP 保存",
+          "Ctrl+S / メニュー",
+          "save_bmp_dialog, capture_window_bmp, bmp_write_24"
+         ],
+         [
+          "F08",
+          "版情報の表示",
+          "ヘルプメニュー",
+          "show_about"
+         ],
+         [
+          "F09",
+          "自動撮影",
+          "--shot",
+          "shot_mode"
+         ],
+         [
+          "F10",
+          "メッセージ集計",
+          "全メッセージ",
+          "count_message (レッスン 20 が表示)"
+         ],
+         [
+          "F11",
+          "DPI 変更への追従",
+          "WM_DPICHANGED",
+          "create_fonts, layout"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "処理概要",
+     "blocks": [
+      {
+       "h3": "F02 レッスンの選択"
+      },
+      {
+       "p": "入力: 一覧の選択位置。処理: g.current を更新し、タイトル・解説・コードを UTF-8→UTF-16 (\\n→\\r\\n) に変換して設定する。入力の無いレッスンは入力欄と既定値ボタンを無効にし、見出しを「入力なし」にする。その後 F03 を呼ぶ。出力: 画面の各欄。例外: 範囲外の番号は lesson_at が NULL を返し、何もしない。"
+      },
+      {
+       "h3": "F03 レッスンの実行"
+      },
+      {
+       "p": "入力: 入力欄の文字列 (最大 511 文字を UTF-8 に変換)。処理: out_reset で出力バッファを空にし、Lesson.run(Out*, param) を呼ぶ (入力の無いレッスンには NULL)。終わったら実行結果欄に文字列を設定し、図の有無でメモリマップの高さを決め直して (図あり 178px・無し 34px、96dpi 換算) 再描画し、ステータスバーを更新する。出力: 実行結果・メモリマップ。例外: レッスン側で値の範囲を丸める (4.3 節)。"
+      },
+      {
+       "h3": "F05 メモリマップ描画"
+      },
+      {
+       "p": "見出しに「メモリマップ (1 マス = 1 バイト, 16 進表示): 図の題」を描き、使われた種類だけの凡例を並べ、マスを 1 マス 46px 幅で並べる。1 行の個数は幅から決めて 4〜32 個、32 マス以下なら 16 個に揃える。欄からはみ出す行は描かない。描画はメモリ DC に描いてから BitBlt する (ちらつき防止)。WM_PRINTCLIENT にも応じる (PrintWindow での撮影用)。"
+      },
+      {
+       "h3": "F07 画面の BMP 保存"
+      },
+      {
+       "p": "GetSaveFileNameW で保存先を得て、ウィンドウの大きさの 32 ビット DIB に PrintWindow(PW_RENDERFULLCONTENT) で描かせ、bmp_write_24 でヘッダー (14+40 バイト) を 1 フィールドずつリトルエンディアンで詰め、各行 4 バイト境界の 24 ビット画素を書く。結果をメッセージ箱で知らせる。"
+      },
+      {
+       "h3": "F09 自動撮影"
+      },
+      {
+       "p": "ウィンドウを通常表示で作り、対象のレッスンを順に選び、レッスン win32 のときは 1.2 秒メッセージを処理してから再実行し、RedrawWindow 後 250ms 処理を回してから F07 と同じ方法で NN_識別子.bmp に保存する。全件成功で終了コード 0。"
+      },
+      {
+       "h3": "F10 メッセージ集計"
+      },
+      {
+       "p": "WndProc の入口で g_app_stats を数える (合計・WM_PAINT・マウス移動・WM_COMMAND・WM_SIZE・WM_TIMER・キー・その他)。レッスン 20 がこの値を表示する。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "画面仕様",
+   "sections": [
+    {
+     "title": "画面一覧",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "画面 ID",
+         "画面",
+         "実装",
+         "役割"
+        ],
+        "widths": [
+         "16mm",
+         "36mm",
+         "56mm",
+         ""
+        ],
+        "rows": [
+         [
+          "G01",
+          "メイン画面",
+          "app.c ウィンドウクラス CLabMainWindow / WndProc",
+          "レッスンの選択・実行・表示"
+         ],
+         [
+          "G02",
+          "メモリマップ (子ウィンドウ)",
+          "app.c ウィンドウクラス CLabMemMap / MapProc",
+          "バイト列の図"
+         ],
+         [
+          "G03",
+          "このアプリについて",
+          "MessageBoxW (show_about)",
+          "版情報"
+         ],
+         [
+          "G04",
+          "名前を付けて保存",
+          "GetSaveFileNameW (save_bmp_dialog)",
+          "BMP の保存先"
+         ],
+         [
+          "G05",
+          "保存結果",
+          "MessageBoxW",
+          "保存の成否"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "メイン画面のコントロール",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "ID",
+         "名前",
+         "クラス",
+         "主なスタイル・役割"
+        ],
+        "widths": [
+         "14mm",
+         "34mm",
+         "36mm",
+         ""
+        ],
+        "rows": [
+         [
+          "100",
+          "IDC_LIST",
+          "LISTBOX",
+          "LBS_NOTIFY・行の高さ 26px。レッスン名 20 件"
+         ],
+         [
+          "101",
+          "IDC_TITLE",
+          "STATIC",
+          "レッスン名 (Yu Gothic UI 14pt 太字・紺色)"
+         ],
+         [
+          "102",
+          "IDC_EXPLAIN",
+          "EDIT",
+          "複数行・読み取り専用・縦スクロール"
+         ],
+         [
+          "103",
+          "IDC_PARAM_LABEL",
+          "STATIC",
+          "入力欄の見出し (右寄せ)"
+         ],
+         [
+          "104",
+          "IDC_PARAM",
+          "EDIT",
+          "1 行入力。サブクラス化して Enter で実行"
+         ],
+         [
+          "105",
+          "IDC_RUN",
+          "BUTTON",
+          "「▶ 実行 (F5)」既定のボタン"
+         ],
+         [
+          "106",
+          "IDC_RESET",
+          "BUTTON",
+          "「既定値」"
+         ],
+         [
+          "107",
+          "IDC_CODE_LABEL",
+          "STATIC",
+          "「■ C のコード (核心部分)」"
+         ],
+         [
+          "108",
+          "IDC_OUT_LABEL",
+          "STATIC",
+          "「■ 実行結果 (このPCで今動いた結果)」"
+         ],
+         [
+          "109",
+          "IDC_CODE",
+          "EDIT",
+          "複数行・読み取り専用・縦横スクロール・背景 #F5F7FA"
+         ],
+         [
+          "110",
+          "IDC_OUT",
+          "EDIT",
+          "複数行・読み取り専用・右端で折り返し・背景 #1E1E1E 文字 #D4D4D4・文字数上限なし"
+         ],
+         [
+          "111",
+          "IDC_MAP",
+          "CLabMemMap",
+          "自前描画"
+         ],
+         [
+          "112",
+          "IDC_STATUS",
+          "msctls_statusbar32",
+          "サイズグリップ付き"
+         ],
+         [
+          "200〜205",
+          "IDM_*",
+          "メニュー",
+          "SAVE_BMP / EXIT / RUN / PREV / NEXT / ABOUT"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "配置は WM_SIZE ごとに layout() で計算する (余白 8px、一覧の幅 270px、解説の高さ 132px、入力行 28px、コードと結果は残りを左右半分ずつ、すべて DPI で拡大)。最小サイズ 1000×700 (DPI 換算)。"
+      }
+     ]
+    },
+    {
+     "title": "入力項目の検証規則",
+     "blocks": [
+      {
+       "p": "入力欄に対する画面側の検証は無い。文字列はそのままレッスン関数へ渡し、各レッスンが次の規則で解釈する (解釈できない文字は既定値・読み飛ばし)。"
+      },
+      {
+       "table": {
+        "head": [
+         "識別子",
+         "解釈"
+        ],
+        "widths": [
+         "22mm",
+         ""
+        ],
+        "rows": [
+         [
+          "ptr",
+          "strtol (基数自動) で整数に変換。読めなければ 42"
+         ],
+         [
+          "array",
+          "空白区切りの整数を最大 8 個読む (数字以外は読み飛ばす)"
+         ],
+         [
+          "string",
+          "空なら \"Hello\"。char s[24] に入る 23 バイトまでで切る"
+         ],
+         [
+          "buffer",
+          "空なら \"ABCDEFGHIJKL\"。8+4 バイトの模擬領域に最大 12 バイトを複写"
+         ],
+         [
+          "struct",
+          "入力なし"
+         ],
+         [
+          "endian",
+          "strtoul (基数自動)。空なら 0x12345678"
+         ],
+         [
+          "bits",
+          "strtoul (基数自動)。空なら 45"
+         ],
+         [
+          "integer",
+          "strtol。読めなければ 200"
+         ],
+         [
+          "float",
+          "strtod。空なら 0.1"
+         ],
+         [
+          "dynamic",
+          "strtol。1〜64 に丸める (既定 10)"
+         ],
+         [
+          "arena",
+          "strtol。1〜10 に丸める (既定 5)"
+         ],
+         [
+          "storage",
+          "strtol。1〜10 に丸める (既定 3)"
+         ],
+         [
+          "funcptr",
+          "整数を最大 16 個。1 個も無ければ 5 3 9 1 7"
+         ],
+         [
+          "varargs",
+          "整数を最大 6 個。1 個も無ければ 1 2 3 4"
+         ],
+         [
+          "preproc",
+          "strtol。読めなければ 3"
+         ],
+         [
+          "setjmp",
+          "strtol。読めなければ 0 (0 なら割り算エラーを longjmp で捕まえる)"
+         ],
+         [
+          "modern",
+          "strtod。空なら 3.5"
+         ],
+         [
+          "threads",
+          "strtol。1〜16 に丸める (既定 4)"
+         ],
+         [
+          "fileio",
+          "strtol。1〜8 に丸める (既定 3)"
+         ],
+         [
+          "win32",
+          "入力なし (フォームが受け取ったメッセージ数を表示)"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "データ仕様",
+   "sections": [
+    {
+     "title": "データベース",
+     "blocks": [
+      {
+       "p": "データベースは使わない。永続化する設定も無い。"
+      }
+     ]
+    },
+    {
+     "title": "Lesson 構造体 (lessons.h)",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "メンバー",
+         "型",
+         "説明"
+        ],
+        "widths": [
+         "34mm",
+         "40mm",
+         ""
+        ],
+        "rows": [
+         [
+          "id",
+          "const char *",
+          "テスト・コマンドライン用の識別子 (重複しないことをテストで確認)"
+         ],
+         [
+          "category",
+          "const char *",
+          "分類 (ステータスバーに出す)"
+         ],
+         [
+          "title",
+          "const char *",
+          "一覧とタイトルに出す名前"
+         ],
+         [
+          "explain",
+          "const char *",
+          "解説 (UTF-8)"
+         ],
+         [
+          "code",
+          "const char *",
+          "実際に動いている核心部分のコード"
+         ],
+         [
+          "param_label",
+          "const char *",
+          "入力欄の見出し。NULL なら入力なし"
+         ],
+         [
+          "param_default",
+          "const char *",
+          "入力の既定値"
+         ],
+         [
+          "run",
+          "LessonRun",
+          "void (*)(Out *o, const char *param)。レッスン本体"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "各レッスンは別ファイルの const 構造体として定義し、registry.c が表示順にポインタを並べる (g_lesson_count = 20)。"
+      }
+     ]
+    },
+    {
+     "title": "Out 構造体と MemCell (out.h)",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "型",
+         "メンバー",
+         "型",
+         "説明"
+        ],
+        "widths": [
+         "20mm",
+         "26mm",
+         "40mm",
+         ""
+        ],
+        "rows": [
+         [
+          "Out",
+          "buf / len / cap",
+          "char * / size_t / size_t",
+          "UTF-8 のテキスト出力。初期 4096 バイト、足りなければ 2 倍ずつ realloc。常に \\0 終端"
+         ],
+         [
+          "Out",
+          "cells",
+          "MemCell[256]",
+          "メモリマップのマス (OUT_MAX_CELLS = 256、超えた分は捨てる)"
+         ],
+         [
+          "Out",
+          "ncells",
+          "int",
+          "マスの数"
+         ],
+         [
+          "Out",
+          "vis_title",
+          "char[160]",
+          "図の題"
+         ],
+         [
+          "MemCell",
+          "value",
+          "unsigned char",
+          "そのバイトの値"
+         ],
+         [
+          "MemCell",
+          "kind",
+          "CellKind",
+          "CELL_DATA / PAD / NUL / PTR / ALT / WARN (色分け)"
+         ],
+         [
+          "MemCell",
+          "label",
+          "char[16]",
+          "マスの下に出す短い名前 (UTF-8)"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "出力 API: out_init / out_free / out_reset / out_printf / out_vprintf (vsnprintf で必要長を測ってから伸ばす) / out_vis_title / out_cell / out_bytes (領域をまとめて並べ、先頭マスにだけ名前を付ける)。"
+      }
+     ]
+    },
+    {
+     "title": "AppStats (lessons.h)",
+     "blocks": [
+      {
+       "items": [
+        [
+         "total",
+         "受信メッセージの総数"
+        ],
+        [
+         "paint / mouse_move / command / size / timer / key / other",
+         "種類別の数"
+        ],
+        [
+         "has_window",
+         "フォームが作られたら 1 (テスト実行時は 0)"
+        ]
+       ],
+       "head": "メンバー"
+      }
+     ]
+    },
+    {
+     "title": "ファイル形式",
+     "blocks": [
+      {
+       "h3": "画面の BMP"
+      },
+      {
+       "p": "BITMAPFILEHEADER 14 バイト + BITMAPINFOHEADER 40 バイト + 画素 (24 ビット BGR、下の行から、各行 4 バイト境界)。値はリトルエンディアンで 1 フィールドずつ書く。"
+      },
+      {
+       "h3": "%TEMP%\\clab_records.bin (レッスン 19)"
+      },
+      {
+       "table": {
+        "head": [
+         "オフセット",
+         "大きさ",
+         "項目"
+        ],
+        "widths": [
+         "30mm",
+         "30mm",
+         ""
+        ],
+        "rows": [
+         [
+          "0",
+          "4",
+          "int id (1 から)"
+         ],
+         [
+          "4",
+          "12",
+          "char name[12] (Alice〜Heidi)"
+         ],
+         [
+          "16",
+          "8",
+          "double score (60.0 + 7.5×i)"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "1 件 24 バイト (x64・MSVC)。件数は入力 (1〜8)。構造体をそのまま fwrite するため、パディングやエンディアンまで保存される。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "外部インターフェース",
+   "sections": [
+    {
+     "title": "コマンドライン",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "引数",
+         "内容",
+         "終了コード"
+        ],
+        "widths": [
+         "58mm",
+         "",
+         "24mm"
+        ],
+        "rows": [
+         [
+          "(なし)",
+          "通常起動",
+          "WM_QUIT の値"
+         ],
+         [
+          "--lesson <id>",
+          "指定レッスンで起動",
+          "同上"
+         ],
+         [
+          "--shot all <dir>",
+          "全レッスンを BMP 保存して終了",
+          "0 / 1"
+         ],
+         [
+          "--shot <id> <dir>",
+          "1 レッスンを保存して終了",
+          "0 / 1"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "テスト用: bin\\CLangLabTests.exe (引数なし。結果を標準出力に出し、失敗があれば終了コード 1)。tests\\ui_smoke.ps1 -Exe <パス> (既定は ..\\bin\\CLangLab.exe)。"
+      }
+     ]
+    },
+    {
+     "title": "OS の API",
+     "blocks": [
+      {
+       "items": [
+        [
+         "ウィンドウ・メッセージ",
+         "RegisterClassExW, CreateWindowExW, GetMessageW, TranslateAcceleratorW, IsDialogMessageW, SetWindowSubclass, SetTimer"
+        ],
+        [
+         "描画",
+         "CreateFontW, DrawTextW, FillRect, FrameRect, CreateCompatibleDC/Bitmap, BitBlt, PrintWindow, CreateDIBSection"
+        ],
+        [
+         "DPI",
+         "SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2), GetDpiForWindow, WM_DPICHANGED"
+        ],
+        [
+         "ダイアログ",
+         "GetSaveFileNameW, MessageBoxW"
+        ],
+        [
+         "レッスンが使うもの",
+         "malloc/realloc/free, qsort, setjmp/longjmp, va_list, threads.h (thrd_create, mtx_lock), stdatomic.h, fopen/fread/fwrite/fseek, getenv(\"TEMP\")"
+        ]
+       ],
+       "head": "区分"
+      },
+      {
+       "p": "ネットワーク・外部サービス・レジストリは使わない。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "処理仕様",
+   "sections": [
+    {
+     "title": "レッスンと実装",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "No",
+         "識別子",
+         "定義",
+         "実行関数",
+         "ファイル",
+         "入力の扱い"
+        ],
+        "widths": [
+         "8mm",
+         "16mm",
+         "30mm",
+         "28mm",
+         "26mm",
+         ""
+        ],
+        "rows": [
+         [
+          "1",
+          "ptr",
+          "lesson_ptr_basic",
+          "run_ptr_basic",
+          "lessons_mem.c",
+          "strtol (基数自動) で整数に変換。読めなければ 42"
+         ],
+         [
+          "2",
+          "array",
+          "lesson_array_ptr",
+          "run_array_ptr",
+          "lessons_mem.c",
+          "空白区切りの整数を最大 8 個読む (数字以外は読み飛ばす)"
+         ],
+         [
+          "3",
+          "string",
+          "lesson_string",
+          "run_string",
+          "lessons_mem.c",
+          "空なら \"Hello\"。char s[24] に入る 23 バイトまでで切る"
+         ],
+         [
+          "4",
+          "buffer",
+          "lesson_buffer",
+          "run_buffer",
+          "lessons_mem.c",
+          "空なら \"ABCDEFGHIJKL\"。8+4 バイトの模擬領域に最大 12 バイトを複写"
+         ],
+         [
+          "5",
+          "struct",
+          "lesson_struct",
+          "run_struct",
+          "lessons_mem.c",
+          "入力なし"
+         ],
+         [
+          "6",
+          "endian",
+          "lesson_endian",
+          "run_endian",
+          "lessons_mem.c",
+          "strtoul (基数自動)。空なら 0x12345678"
+         ],
+         [
+          "7",
+          "bits",
+          "lesson_bits",
+          "run_bits",
+          "lessons_bits.c",
+          "strtoul (基数自動)。空なら 45"
+         ],
+         [
+          "8",
+          "integer",
+          "lesson_integer",
+          "run_integer",
+          "lessons_bits.c",
+          "strtol。読めなければ 200"
+         ],
+         [
+          "9",
+          "float",
+          "lesson_float",
+          "run_float",
+          "lessons_bits.c",
+          "strtod。空なら 0.1"
+         ],
+         [
+          "10",
+          "dynamic",
+          "lesson_dynamic",
+          "run_dynamic",
+          "lessons_mem.c",
+          "strtol。1〜64 に丸める (既定 10)"
+         ],
+         [
+          "11",
+          "arena",
+          "lesson_arena",
+          "run_arena",
+          "lessons_mem.c",
+          "strtol。1〜10 に丸める (既定 5)"
+         ],
+         [
+          "12",
+          "storage",
+          "lesson_storage",
+          "run_storage",
+          "lessons_mem.c",
+          "strtol。1〜10 に丸める (既定 3)"
+         ],
+         [
+          "13",
+          "funcptr",
+          "lesson_funcptr",
+          "run_funcptr",
+          "lessons_func.c",
+          "整数を最大 16 個。1 個も無ければ 5 3 9 1 7"
+         ],
+         [
+          "14",
+          "varargs",
+          "lesson_varargs",
+          "run_varargs",
+          "lessons_func.c",
+          "整数を最大 6 個。1 個も無ければ 1 2 3 4"
+         ],
+         [
+          "15",
+          "preproc",
+          "lesson_preproc",
+          "run_preproc",
+          "lessons_func.c",
+          "strtol。読めなければ 3"
+         ],
+         [
+          "16",
+          "setjmp",
+          "lesson_setjmp",
+          "run_setjmp",
+          "lessons_func.c",
+          "strtol。読めなければ 0 (0 なら割り算エラーを longjmp で捕まえる)"
+         ],
+         [
+          "17",
+          "modern",
+          "lesson_modern",
+          "run_modern",
+          "lessons_func.c",
+          "strtod。空なら 3.5"
+         ],
+         [
+          "18",
+          "threads",
+          "lesson_threads",
+          "run_threads",
+          "lessons_func.c",
+          "strtol。1〜16 に丸める (既定 4)"
+         ],
+         [
+          "19",
+          "fileio",
+          "lesson_fileio",
+          "run_fileio",
+          "lessons_func.c",
+          "strtol。1〜8 に丸める (既定 3)"
+         ],
+         [
+          "20",
+          "win32",
+          "lesson_win32",
+          "run_win32",
+          "lessons_func.c",
+          "入力なし (フォームが受け取ったメッセージ数を表示)"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "主なアルゴリズム",
+     "blocks": [
+      {
+       "items": [
+        [
+         "出力バッファの伸長",
+         "vsnprintf(NULL,0,…) で必要長を測り、容量が足りなければ 2 倍ずつ realloc。失敗しても元の buf は保つ"
+        ],
+        [
+         "文字コード変換",
+         "レッスンは UTF-8。\\n を \\r\\n に置き換えてから MultiByteToWideChar(CP_UTF8) で UTF-16 にし、W 版 API に渡す"
+        ],
+        [
+         "メモリマップの並べ方",
+         "1 行のマス数 = (幅 − 余白×2) / 46px を 4〜32 に制限、32 マス以下なら 16。欄の下端を越える行は描かない"
+        ],
+        [
+         "レッスン 11 自作アロケータ",
+         "Arena: base/size/used。arena_alloc は境界 align に切り上げて切り出し、足りなければ NULL"
+        ],
+        [
+         "レッスン 10 動的配列",
+         "IntVec の容量が足りなければ realloc で伸ばす (容量の伸び方を結果に表示)"
+        ],
+        [
+         "レッスン 18 スレッド",
+         "共有カウンターを同期なし・atomic_fetch_add・mtx_lock の 3 通りで n スレッドが加算し、正解との差と時間を比べる"
+        ],
+        [
+         "レッスン 16 setjmp",
+         "safe_divide: 0 で割ろうとしたら longjmp でエラーへ戻る"
+        ],
+        [
+         "checked_add_int",
+         "INT_MAX / INT_MIN を超えるなら計算せずに false を返す (未定義動作を避ける)"
+        ]
+       ],
+       "head": "処理"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "非機能",
+   "sections": [
+    {
+     "title": "性能・信頼性・セキュリティ",
+     "blocks": [
+      {
+       "items": [
+        [
+         "性能",
+         "レッスンの実行は UI スレッドで同期に行う。レッスン 18 は n×(回数) の加算をスレッドで行い、時間を ms で表示する"
+        ],
+        [
+         "メモリ安全",
+         "単体テストを通常ビルドと AddressSanitizer ビルド (/fsanitize=address) の両方で実行し 257 件成功 (README 記載)。/W4 で警告 0"
+        ],
+        [
+         "意図した危険の扱い",
+         "バッファオーバーフローは 12 バイトの 1 配列の中で模擬し、実際に他の変数を壊さない。同期なしの加算は観察用にわざとデータ競合を書いている (コードのコメントで明記)"
+        ],
+        [
+         "認証・権限",
+         "無い。管理者権限は不要"
+        ],
+        [
+         "入力検証",
+         "入力は数値変換と範囲の丸めで扱い、バッファに入る長さで切る (4.3 節)"
+        ],
+        [
+         "秘密情報",
+         "扱わない"
+        ],
+        [
+         "ログ",
+         "ファイルへのログ出力は無い"
+        ],
+        [
+         "エラー処理",
+         "保存失敗はメッセージ箱で知らせる。malloc 失敗時は NULL を確かめて処理を飛ばす"
+        ]
+       ],
+       "head": "観点"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "設定",
+   "sections": [
+    {
+     "title": "設定項目",
+     "blocks": [
+      {
+       "p": "設定ファイル・レジストリ・環境変数による設定は無い。ビルドの設定は build.bat の CFLAGS、または CMakeLists.txt の COMMON_OPTIONS / COMMON_DEFS で決まる。レッスン 19 は環境変数 TEMP を書き込み先に使う (未設定ならカレントフォルダー)。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "ビルド・配置・運用",
+   "sections": [
+    {
+     "title": "ビルド手順",
+     "blocks": [
+      {
+       "code": "build.bat          リリース版 (/O2) をビルドしてテストを実行\nbuild.bat debug    デバッグ版 (/Od /Zi /fsanitize=address)\n\n手順: [1/4] rc で app.res → [2/4] cl で bin\\CLangLab.exe → [3/4] cl で bin\\CLangLabTests.exe → [4/4] テスト実行\ncl が PATH に無ければ vswhere.exe で最新の VS を探し vcvars64.bat を呼ぶ\n\nCMake: cmake -S . -B out && cmake --build out   (add_test で lessons テストを登録)"
+      },
+      {
+       "p": "配置は bin\\CLangLab.exe を置くだけで動く (インストーラーは無い)。起動.cmd は exe が無ければビルドしてから起動する。バックアップ対象のデータは無い。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "テスト",
+   "sections": [
+    {
+     "title": "テストの種類と件数",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "種類",
+         "実体",
+         "件数",
+         "実行方法"
+        ],
+        "widths": [
+         "28mm",
+         "40mm",
+         "26mm",
+         ""
+        ],
+        "rows": [
+         [
+          "単体テスト",
+          "tests\\test_main.c (CHECK マクロ)",
+          "257 件成功",
+          "build.bat の最後、または bin\\CLangLabTests.exe"
+         ],
+         [
+          "UI 操作テスト",
+          "tests\\ui_smoke.ps1",
+          "13 項目",
+          "pwsh -File tests\\ui_smoke.ps1"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "単体テストの件数は 2026-10-25 に bin\\CLangLabTests.exe を実行して「passed 257 / failed 0」を確認した。テスト関数は test_bits・test_integer・test_float・test_arena・test_intvec・test_misc・test_out・test_all_lessons の 8 個。test_all_lessons は 26 通りの入力で各レッスンの出力を確かめ、全レッスンが説明・コード・実行関数を持ち id が重複しないこと、既定値で何か出力することを確かめる。"
+      },
+      {
+       "p": "UI 操作テストは実際のフォームを起動して Win32 メッセージで操作する: ウィンドウの出現、コントロールの取得、--lesson string での起動、日本語入力での strlen とUTF-8 文字数、既定値ボタン、一覧が 20 件、setjmp レッスンの例外捕捉と 4 で割った結果、struct の sizeof 24、win32 のメッセージ数が増えること、正常に閉じること。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "制約事項・既知の課題",
+   "sections": [
+    {
+     "title": "制約事項",
+     "blocks": [
+      {
+       "ul": [
+        "MSVC 専用 (CMakeLists.txt は MSVC 以外でエラーにする)。threads.h は VS2022 17.8 以降、atomics は /experimental:c11atomics が要る。",
+        "レッスンのコードは組み込みで、利用者が書き換えて実行する機能は無い。コード欄は「核心部分」の抜粋であり、実行関数の全文ではない。",
+        "メモリマップは 256 マスまで。欄に入らない行は描かれない。",
+        "レッスン 19 は %TEMP%\\clab_records.bin を削除せずに残す。",
+        "画面の保存形式は BMP だけ。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "ソースファイル一覧",
+   "appendix": true,
+   "sections": [
+    {
+     "title": "ファイルごとの役割",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "ファイル",
+         "行数",
+         "役割"
+        ],
+        "widths": [
+         "42mm",
+         "16mm",
+         ""
+        ],
+        "rows": [
+         [
+          "src/app.c",
+          "726",
+          "フォーム (WinMain・WndProc・レイアウト・メモリマップ描画・BMP 保存・自動撮影)"
+         ],
+         [
+          "src/lessons.h",
+          "86",
+          "Lesson 型・AppStats・テストから呼ぶ部品関数の宣言"
+         ],
+         [
+          "src/registry.c",
+          "34",
+          "レッスンの表示順の表と検索"
+         ],
+         [
+          "src/lessons_mem.c",
+          "728",
+          "ポインタ・配列・文字列・バッファ・構造体・共用体・動的メモリ・アロケータ・記憶域 (9 本) と入力解析"
+         ],
+         [
+          "src/lessons_bits.c",
+          "260",
+          "ビット演算・整数・浮動小数点 (3 本)"
+         ],
+         [
+          "src/lessons_func.c",
+          "706",
+          "関数ポインタ・可変長引数・プリプロセッサ・setjmp・C11/C23・スレッド・ファイル・Win32 (8 本)"
+         ],
+         [
+          "src/out.c / out.h",
+          "80 / 57",
+          "実行結果の出力バッファとメモリマップのマス"
+         ],
+         [
+          "src/bmp.c / bmp.h",
+          "56 / 13",
+          "24 ビット BMP の書き出し"
+         ],
+         [
+          "src/app.rc",
+          "27",
+          "アイコン・マニフェスト・版情報"
+         ],
+         [
+          "src/app.manifest",
+          "22",
+          "Common Controls 6・PerMonitorV2・UTF-8 コードページ"
+         ],
+         [
+          "src/app.ico",
+          "-",
+          "アイコン"
+         ],
+         [
+          "tests/test_main.c",
+          "198",
+          "単体テスト"
+         ],
+         [
+          "tests/ui_smoke.ps1",
+          "74",
+          "UI 操作テスト"
+         ],
+         [
+          "build.bat / CMakeLists.txt / 起動.cmd",
+          "-",
+          "ビルドと起動"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
